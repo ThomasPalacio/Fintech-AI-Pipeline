@@ -186,16 +186,11 @@ def stratified_sample(df: pd.DataFrame, n_per_intent: int = 2, seed: int = RANDO
     >>> s["instruction"].tolist() == stratified_sample(test)["instruction"].tolist()
     True
     """
-    # TODO (Part A): n rows per intent, the same ones every call.
-    # 1. df.groupby("intent", group_keys=False).sample(n=n_per_intent, random_state=seed)
-    # 2. .sort_values(["intent"], kind="stable").reset_index(drop=True)
-    # Take into account that:
-    #   - Without random_state the sample changes on every call, and the template, base
-    #     and LoRA rows of Part D would no longer be the same queries.
-    raise NotImplementedError(
-        "Part A: implement stratified_sample() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    # The fixed seed gives Part D's three systems the same queries.
+    sample = df.groupby("intent", group_keys=False).sample(
+        n=n_per_intent, random_state=seed
     )
+    return sample.sort_values(["intent"], kind="stable").reset_index(drop=True)
 
 
 # 5. Verify splits
