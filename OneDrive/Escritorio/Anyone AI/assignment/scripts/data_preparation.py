@@ -136,19 +136,22 @@ def extract_credit_subsets(train: pd.DataFrame, val: pd.DataFrame, test: pd.Data
     >>> credit_train[CREDIT_FEATURES].isnull().sum().sum()
     0
     """
-    # TODO (Part A): the loan rows of each split, with complete credit features.
-    # 1. credit_cols = ["instruction"] + CREDIT_FEATURES + [CREDIT_TARGET]
-    # 2. For each split: rows with split["intent"] == "apply_for_loan", only credit_cols,
-    #    then .dropna(subset=CREDIT_FEATURES + [CREDIT_TARGET]).
-    # 3. log.info the sizes and credit_train[CREDIT_TARGET].mean(), then return the three.
-    # Take into account that:
-    #   - Most rows of banking.csv have no credit data at all (the columns are NaN), and
-    #     some loan rows are incomplete too. Only complete rows can train the MLP.
-    #   - Keep the index: the tests check every credit row comes from its own split.
-    raise NotImplementedError(
-        "Part A: implement extract_credit_subsets() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    credit_cols = ["instruction"] + CREDIT_FEATURES + [CREDIT_TARGET]
+
+    def complete_loan_rows(split: pd.DataFrame) -> pd.DataFrame:
+        loans = split.loc[split["intent"] == "apply_for_loan", credit_cols]
+        return loans.dropna(subset=CREDIT_FEATURES + [CREDIT_TARGET])
+
+    # Filtering each split separately keeps every row on its original side.
+    credit_train, credit_val, credit_test = (
+        complete_loan_rows(split) for split in (train, val, test)
     )
+    log.info(
+        f"Credit subsets: train={len(credit_train)}, val={len(credit_val)}, "
+        f"test={len(credit_test)}; "
+        f"train default rate={credit_train[CREDIT_TARGET].mean():.1%}"
+    )
+    return credit_train, credit_val, credit_test
 
 
 # 4. Evaluation sample
