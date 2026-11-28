@@ -89,19 +89,19 @@ def create_splits(df: pd.DataFrame):
     >>> round(len(test) / len(df), 2), round(len(val) / len(df), 2)
     (0.2, 0.08)
     """
-    # TODO (Part A): two stratified splits with sklearn's train_test_split.
-    # 1. train_test_split(df, test_size=0.20, stratify=df["intent"], random_state=RANDOM_SEED)
-    # 2. The same on train_full with test_size=0.10, stratified on train_full["intent"].
-    # 3. log.info the three sizes and return (train, val, test).
-    # Take into account that:
-    #   - The second split stratifies on train_full["intent"], not df["intent"]: the
-    #     labels must line up with the rows being split.
-    #   - Don't reset the index. Part A's checks (and the credit subsets) use the index
-    #     labels to prove no row is in two splits.
-    raise NotImplementedError(
-        "Part A: implement create_splits() in scripts/data_preparation.py "
-        "(pytest tests/test_data_preparation.py -q)"
+    # The index is never reset: it is how we prove no row is in two splits.
+    train_full, test = train_test_split(
+        df, test_size=0.20, stratify=df["intent"], random_state=RANDOM_SEED
     )
+    
+    train, val = train_test_split(
+        train_full,
+        test_size=0.10,
+        stratify=train_full["intent"],
+        random_state=RANDOM_SEED,
+    )
+    log.info(f"Splits: train={len(train)}, val={len(val)}, test={len(test)}")
+    return train, val, test
 
 
 # 3. Credit subset extraction
