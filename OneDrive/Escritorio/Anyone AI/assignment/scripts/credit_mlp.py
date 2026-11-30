@@ -176,27 +176,55 @@ def train_mlp(
     >>> predict_proba(model, X_val).shape == (len(X_val),)
     True
     """
-    # TODO (Part B): training loop with a class-weighted loss and early stopping.
-    # 1. torch.manual_seed(RANDOM_SEED); model = build_mlp(X_train.shape[1])
-    # 2. pos_weight = torch.tensor(n_neg / n_pos, dtype=torch.float32)
-    #    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
-    #    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    # 3. Each epoch: model.train(); for idx in torch.randperm(n).split(batch_size):
-    #    zero_grad, loss on (X[idx], y[idx]), backward, step.
-    # 4. model.eval(); with torch.no_grad(): val_loss = loss_fn(model(X_v), y_v).item()
-    # 5. Better val_loss: save {k: v.clone() for k, v in model.state_dict().items()}.
-    #    Worse: bad_epochs += 1, and break when it reaches patience.
-    # 6. model.load_state_dict(best_state); model.eval(); return model, elapsed seconds.
-    # Take into account that:
-    #   - Seed before building the model: the initial weights and the shuffling must be
-    #     the same on every run (there is a test that trains twice and compares).
-    #   - Clone the state_dict. Without .clone() the saved "best" tensors are the live
-    #     weights, and they keep changing after the best epoch.
-    #   - Labels go to BCEWithLogitsLoss as float32, not int.
-    raise NotImplementedError(
-        "Part B: implement train_mlp() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
-    )
+    start = time.time()
+    # Seeding first fixes the initial weights, the shuffling and the dropout masks.
+    torch.manual_seed(RANDOM_SEED)
+    model = build_mlp(X_train.shape[1])
+
+    n_pos = (y_train == 1).sum()
+    n_neg = (y_train == 0).sum()
+    pos_weight = torch.tensor(n_neg / n_pos, dtype=torch.float32)
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    X_t = torch.as_tensor(X_train, dtype=torch.float32)
+    y_t = torch.as_tensor(y_train, dtype=torch.float32)
+    X_v = torch.as_tensor(X_val, dtype=torch.float32)
+    y_v = torch.as_tensor(y_val, dtype=torch.float32)
+
+    best_val_loss = float("inf")
+    best_state = None
+    bad_epochs = 0
+    epochs_run = 0
+
+    for _ in range(epochs):
+        epochs_run += 1
+        model.train()
+        for idx in torch.randperm(len(X_t)).split(batch_size):
+            optimizer.zero_grad()
+            loss = loss_fn(model(X_t[idx]), y_t[idx])
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        with torch.no_grad():
+            val_loss = loss_fn(model(X_v), y_v).item()
+
+        if val_loss < best_val_loss:
+            best_val_loss = val_loss
+            # Cloned, or the next optimizer steps would overwrite the saved weights.
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+            bad_epochs = 0
+        else:
+            bad_epochs += 1
+            if bad_epochs >= patience:
+                break
+
+    model.load_state_dict(best_state)
+    model.eval()
+    train_time = time.time() - start
+    log.info(f"Trained {epochs_run} epochs | Best val loss: {best_val_loss:.4f}")
+    return model, train_time
 
 
 #  Approval decision
