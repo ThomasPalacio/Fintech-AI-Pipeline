@@ -309,19 +309,18 @@ def choose_threshold(
     >>> choose_threshold([0, 0, 0], [0.2, 0.5, 0.9])
     1.0
     """
-    # TODO (Part B): try every useful threshold and keep the cheapest.
-    # 1. candidates = np.unique(np.append(y_proba, 1.0))
-    # 2. costs = [expected_cost(y_true, (y_proba >= t).astype(int), ...) for t in candidates]
-    # 3. return float(candidates[int(np.argmin(costs))])
-    # Take into account that:
-    #   - Pass the two costs through to expected_cost: the tests call this with
-    #     other ratios (1:1, 1:4, 10:1) and expect the optimum for those.
-    #   - Without the extra 1.0, "approve everyone" is never tried, and with no
-    #     defaults in y_true the best threshold would still reject someone.
-    raise NotImplementedError(
-        "Part B: implement choose_threshold() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
-    )
+    y_proba = np.asarray(y_proba)
+    candidates = np.unique(np.append(y_proba, 1.0))
+    costs = [
+        expected_cost(
+            y_true,
+            (y_proba >= t).astype(int),
+            cost_approve_default,
+            cost_reject_good,
+        )
+        for t in candidates
+    ]
+    return float(candidates[int(np.argmin(costs))])
 
 
 #  Evaluation
