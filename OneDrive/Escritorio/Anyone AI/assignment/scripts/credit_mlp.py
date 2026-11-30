@@ -93,18 +93,16 @@ class CreditMLP(nn.Module):
         >>> m.input_dim
         19
         """
-        # TODO (Part B): the layers of the MLP.
-        # 1. super().__init__(); self.input_dim = input_dim
-        # 2. self.net = nn.Sequential(Linear(input_dim, 128), ReLU, Dropout(0.3),
-        #                             Linear(128, 64), ReLU, Dropout(0.3), Linear(64, 1))
-        # Take into account that:
-        #   - The attribute must be called self.net: the saved state_dict uses its keys,
-        #     and load_credit_model rebuilds the model with build_mlp before loading them.
-        #   - No Sigmoid at the end. With BCEWithLogitsLoss, a sigmoid in the model would
-        #     be applied twice.
-        raise NotImplementedError(
-            "Part B: implement CreditMLP.__init__() in scripts/credit_mlp.py "
-            "(pytest tests/test_credit_mlp.py -q)"
+        super().__init__()
+        self.input_dim = input_dim
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, 128),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(128, 64),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(64, 1),
         )
 
     def forward(self, x):
@@ -121,15 +119,7 @@ class CreditMLP(nn.Module):
         >>> CreditMLP(19)(torch.zeros(5, 19)).shape
         torch.Size([5])
         """
-        # TODO (Part B): run self.net and drop the last dimension.
-        # Take into account that:
-        #   - self.net returns (batch, 1). The loss compares against labels of shape
-        #     (batch,), so squeeze the last dimension with .squeeze(-1). A plain
-        #     .squeeze() would also drop the batch dimension of a batch of one.
-        raise NotImplementedError(
-            "Part B: implement CreditMLP.forward() in scripts/credit_mlp.py "
-            "(pytest tests/test_credit_mlp.py -q)"
-        )
+        return self.net(x).squeeze(-1)
 
 
 def build_mlp(input_dim):
