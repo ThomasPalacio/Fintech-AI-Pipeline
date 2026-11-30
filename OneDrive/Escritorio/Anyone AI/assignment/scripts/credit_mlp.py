@@ -261,18 +261,14 @@ def expected_cost(
     >>> expected_cost([1, 1, 0, 0], [0, 0, 1, 0], 5.0, 1.0)
     2.75
     """
-    # TODO (Part B): the average cost of the two kinds of error.
-    # 1. approved_defaults = ((y_pred == 0) & (y_true == 1)).sum(); rejected_good likewise.
-    # 2. return float((cost_approve_default * approved_defaults
-    #                  + cost_reject_good * rejected_good) / len(y_true))
-    # Take into account that:
-    #   - Convert both inputs with np.asarray first: callers pass lists, Series and arrays.
-    #   - y_pred 1 means *reject*. Mixing up which error is which gives the right cost
-    #     only when the two costs are equal.
-    raise NotImplementedError(
-        "Part B: implement expected_cost() in scripts/credit_mlp.py "
-        "(pytest tests/test_credit_mlp.py -q)"
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    approved_defaults = ((y_pred == 0) & (y_true == 1)).sum()
+    rejected_good = ((y_pred == 1) & (y_true == 0)).sum()
+    total_cost = (
+        cost_approve_default * approved_defaults + cost_reject_good * rejected_good
     )
+    return float(total_cost / len(y_true))
 
 
 def choose_threshold(
