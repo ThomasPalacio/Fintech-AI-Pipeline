@@ -132,18 +132,12 @@ def compute_hf_metrics(eval_pred):
     >>> compute_hf_metrics((logits, np.array([0, 1, 2, 1])))["accuracy"]
     0.75
     """
-    # TODO (Part C): metrics from the logits.
-    # 1. predictions, labels = eval_pred; preds = np.argmax(predictions, axis=-1)
-    # 2. return {"accuracy": accuracy_score(labels, preds),
-    #            "macro_f1": f1_score(labels, preds, average="macro", zero_division=0)}
-    # Take into account that:
-    #   - The argmax goes over the last axis (the classes), not over the examples.
-    #   - No softmax needed: it doesn't change which class has the highest score, and
-    #     logits can be negative.
-    raise NotImplementedError(
-        "Part C: implement compute_hf_metrics() in scripts/triage_distilbert.py "
-        "(pytest tests/test_distilbert_triage.py -q)"
-    )
+    predictions, labels = eval_pred
+    preds = np.argmax(predictions, axis=-1)  # over the classes; no softmax needed
+    return {
+        "accuracy": float(accuracy_score(labels, preds)),
+        "macro_f1": float(f1_score(labels, preds, average="macro", zero_division=0)),
+    }
 
 
 # Training
