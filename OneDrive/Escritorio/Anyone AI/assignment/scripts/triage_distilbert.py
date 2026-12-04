@@ -178,28 +178,51 @@ def train_distilbert(train_dataset, val_dataset, num_labels, label_encoder):
     >>> (MODELS_DIR / "distilbert_triage" / "config.json").exists()
     True
     """
-    # TODO (Part C): fine-tune DistilBERT with the Hugging Face Trainer.
-    # 1. AutoTokenizer.from_pretrained(MODEL_NAME);
-    #    AutoModelForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=num_labels)
-    # 2. model.config.id2label = {i: l for i, l in enumerate(label_encoder.classes_)},
-    #    and label2id the other way round.
-    # 3. ds.map(lambda x: tokenize_function(x, tokenizer), batched=True) for both.
-    # 4. TrainingArguments(output_dir=..., num_train_epochs=NUM_EPOCHS,
-    #    per_device_train_batch_size=BATCH_SIZE, learning_rate=LEARNING_RATE,
-    #    eval_strategy="epoch", save_strategy="epoch", load_best_model_at_end=True,
-    #    metric_for_best_model="macro_f1", greater_is_better=True, seed=RANDOM_SEED,
-    #    fp16=True, report_to="none", save_total_limit=2)
-    # 5. Trainer(...); trainer.train(), timed with time.time().
-    # 6. trainer.save_model(output_dir); tokenizer.save_pretrained(output_dir)
-    # Take into account that:
-    #   - load_best_model_at_end needs eval_strategy and save_strategy to match.
-    #   - Save to exactly MODELS_DIR / "distilbert_triage": the router and
-    #     evaluation/run.py load it from there.
-    #   - fp16=True needs a GPU. On CPU it fails; set it to torch.cuda.is_available().
-    raise NotImplementedError(
-        "Part C: implement train_distilbert() in scripts/triage_distilbert.py "
-        "(needs a GPU; run it from the notebook)"
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+    model = AutoModelForSequenceClassification.from_pretrained(
+        MODEL_NAME, num_labels=num_labels
     )
+    # Names for the predicted ids: without them the saved model says "LABEL_7".
+    model.config.id2label = {i: str(l) for i, l in enumerate(label_encoder.classes_)}
+    model.config.label2id = {l: i for i, l in model.config.id2label.items()}
+
+    train_tok = train_dataset.map(lambda x: tokenize_function(x, tokenizer), batched=True)
+    val_tok = val_dataset.map(lambda x: tokenize_function(x, tokenizer), batched=True)
+
+    output_dir = MODELS_DIR / "distilbert_triage"
+    args = TrainingArguments(
+        output_dir=str(output_dir),
+        num_train_epochs=NUM_EPOCHS,
+        per_device_train_batch_size=BATCH_SIZE,
+        per_device_eval_batch_size=BATCH_SIZE * 4,
+        learning_rate=LEARNING_RATE,
+        eval_strategy="epoch",
+        save_strategy="epoch",  # must match eval_strategy for load_best_model_at_end
+        load_best_model_at_end=True,
+        metric_for_best_model="macro_f1",
+        greater_is_better=True,
+        seed=RANDOM_SEED,
+        fp16=torch.cuda.is_available(),  # fp16 only works on a GPU
+        report_to="none",
+        save_total_limit=2,
+    )
+    trainer = Trainer(
+        model=model,
+        args=args,
+        train_dataset=train_tok,
+        eval_dataset=val_tok,
+        compute_metrics=compute_hf_metrics,
+        processing_class=tokenizer,
+    )
+
+    start = time.time()
+    trainer.train()
+    train_time = time.time() - start
+
+    trainer.save_model(str(output_dir))
+    tokenizer.save_pretrained(str(output_dir))
+    log.info("DistilBERT trained in %.1fs, saved to %s", train_time, output_dir)
+    return trainer, tokenizer, trainer.model, train_time
 
 
 # Evaluation
