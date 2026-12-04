@@ -290,18 +290,19 @@ def accuracy_by_confidence(confidences, is_correct, bins=CONFIDENCE_BINS):
     >>> t["bin"].tolist(), t["n"].tolist(), t["accuracy"].tolist()
     (['[0.00, 0.40)', '[0.40, 1.00]'], [2, 3], [0.5, 0.6666666666666666])
     """
-    # TODO (Part C): accuracy per confidence bin.
-    # 1. confidences = np.asarray(confidences); is_correct = np.asarray(is_correct, dtype=bool)
-    # 2. for k, (lo, hi) in enumerate(pairwise(bins)): the last bin is k == len(bins) - 2.
-    #    mask = (confidences >= lo) & (confidences < hi), or <= hi for the last bin.
-    # 3. {"bin": f"[{lo:.2f}, {hi:.2f}" + ("]" if last else ")"), "n": int(mask.sum()),
-    #     "accuracy": float(is_correct[mask].mean()) if mask.any() else float("nan")}
-    # 4. return pd.DataFrame(rows)
-    # Take into account that:
-    #   - The mean of an empty array warns and returns NaN; check mask.any() first and
-    #     write float("nan") yourself.
-    #   - The tests compare the bin labels as strings, brackets included.
-    raise NotImplementedError(
-        "Part C: implement accuracy_by_confidence() in scripts/triage_distilbert.py "
-        "(pytest tests/test_distilbert_triage.py -q)"
-    )
+    confidences = np.asarray(confidences)
+    is_correct = np.asarray(is_correct, dtype=bool)
+    last = len(bins) - 2
+    rows = []
+    for k, (lo, hi) in enumerate(pairwise(bins)):
+        # left-closed bins; only the last one also includes its upper edge (1.0)
+        upper = confidences <= hi if k == last else confidences < hi
+        mask = (confidences >= lo) & upper
+        rows.append(
+            {
+                "bin": f"[{lo:.2f}, {hi:.2f}" + ("]" if k == last else ")"),
+                "n": int(mask.sum()),
+                "accuracy": float(is_correct[mask].mean()) if mask.any() else float("nan"),
+            }
+        )
+    return pd.DataFrame(rows)
