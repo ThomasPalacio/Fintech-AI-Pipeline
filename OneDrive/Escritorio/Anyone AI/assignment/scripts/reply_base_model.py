@@ -322,16 +322,10 @@ def reply_intent_accuracy(generated, intents, centroids):
     ...                       ["activate_card", "activate_card", "block_card"], c)
     0.3333333333333333
     """
-    # TODO (Part D): share of replies whose nearest centroid is their own intent.
-    # 1. hits = [not centroids.wrong_intent(g, i) for g, i in zip(generated, intents)]
-    # 2. return float(np.mean(hits)) if hits else 0.0
-    # Take into account that:
-    #   - Use wrong_intent, not predict: it already treats a reply with no known words
-    #     as a miss, which predict would silently assign to the first intent.
-    raise NotImplementedError(
-        "Part D: implement reply_intent_accuracy() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    # wrong_intent, not predict: it counts a reply with no known words as a miss, where
+    # predict would silently give it the first intent.
+    hits = [not centroids.wrong_intent(g, i) for g, i in zip(generated, intents)]
+    return float(np.mean(hits)) if hits else 0.0
 
 
 def evaluate_model_replies(generated, sample_df, vocabulary, reference_df, centroids):
