@@ -170,17 +170,9 @@ def repetitions(text, n=8, min_repeats=3):
     >>> repetitions("Thank you for contacting us. Thank you for your patience.")
     []
     """
-    # TODO (Part D): the most frequent n-word phrase, if it repeats enough.
-    # 1. words = re.findall(r"\w+", _text(text).lower())
-    # 2. grams = Counter(" ".join(words[i : i + n]) for i in range(len(words) - n + 1))
-    # 3. return [g for g, k in grams.most_common(1) if k >= min_repeats]
-    # Take into account that:
-    #   - A reply shorter than n words has no n-grams: range() is empty, the Counter too,
-    #     and the answer is [].
-    raise NotImplementedError(
-        "Part D: implement repetitions() in scripts/failure_checks.py "
-        "(pytest tests/test_failure_checks.py -q)"
-    )
+    words = re.findall(r"\w+", _text(text).lower())
+    grams = Counter(" ".join(words[i : i + n]) for i in range(len(words) - n + 1))
+    return [gram for gram, count in grams.most_common(1) if count >= min_repeats]
 
 
 #  5. Answer to the wrong intent
