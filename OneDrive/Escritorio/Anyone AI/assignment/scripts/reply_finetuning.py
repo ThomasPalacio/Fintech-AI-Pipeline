@@ -139,27 +139,71 @@ def finetune_qwen(training_data, output_dir, base_model=None, tokenizer=None):
     >>> (MODELS_DIR / "qwen_lora" / "adapter_model.safetensors").exists()
     True
     """
-    # TODO (Part D): LoRA fine-tuning with PEFT and TRL's SFTTrainer.
-    # 1. AutoTokenizer / AutoModelForCausalLM.from_pretrained(BASE_MODEL, ...) if None;
-    #    base_model.config.use_cache = False
-    # 2. LoraConfig(r=LORA_R, lora_alpha=LORA_ALPHA, lora_dropout=0.05,
-    #    target_modules=["q_proj", "v_proj"], bias="none", task_type=TaskType.CAUSAL_LM)
-    #    model = get_peft_model(base_model, lora_config); model.print_trainable_parameters()
-    # 3. dataset = Dataset.from_list(training_data); def formatting_func(example): ...
-    # 4. SFTConfig(output_dir=..., num_train_epochs=NUM_EPOCHS,
-    #    per_device_train_batch_size=BATCH_SIZE,
-    #    gradient_accumulation_steps=GRADIENT_ACCUMULATION, learning_rate=LEARNING_RATE,
-    #    fp16=True, logging_steps=25, save_strategy="epoch", save_total_limit=2,
-    #    seed=RANDOM_SEED, max_length=MAX_SEQ_LENGTH, report_to="none")
-    # 5. SFTTrainer(model=model, args=sft_config, train_dataset=dataset,
-    #    processing_class=tokenizer, formatting_func=formatting_func); trainer.train()
-    # 6. model.save_pretrained(output_dir); tokenizer.save_pretrained(output_dir)
-    # Take into account that:
-    #   - add_generation_prompt=False in training: the assistant reply is already in the
-    #     messages. True is for inference, where the model has to write it.
-    #   - Save the tokenizer next to the adapter: the router loads both from output_dir.
-    #   - The effective batch size is BATCH_SIZE * GRADIENT_ACCUMULATION.
-    raise NotImplementedError(
-        "Part D: implement finetune_qwen() in scripts/reply_finetuning.py "
-        "(needs a GPU; run it from the notebook)"
+    # 1. Tokenizer and base model, unless the caller already loaded them
+    if tokenizer is None:
+        tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL, trust_remote_code=True)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    if base_model is None:
+        base_model = AutoModelForCausalLM.from_pretrained(
+            BASE_MODEL,
+            torch_dtype=torch.float16,
+            device_map="auto",
+            trust_remote_code=True,
+        )
+    base_model.config.use_cache = False  # the cache is for generation only
+
+    # 2. LoRA: small trainable matrices next to the attention projections, base frozen
+    lora_config = LoraConfig(
+        r=LORA_R,
+        lora_alpha=LORA_ALPHA,
+        lora_dropout=0.05,
+        target_modules=["q_proj", "v_proj"],
+        bias="none",
+        task_type=TaskType.CAUSAL_LM,
     )
+    model = get_peft_model(base_model, lora_config)
+    model.print_trainable_parameters()
+
+    # 3. Each example's messages become text with the chat template. The assistant reply
+    #    is already in the messages, so no generation prompt (that is for inference).
+    dataset = Dataset.from_list(training_data)
+
+    def formatting_func(example):
+        return tokenizer.apply_chat_template(
+            example["messages"], tokenize=False, add_generation_prompt=False
+        )
+
+    # 4. Effective batch size = BATCH_SIZE * GRADIENT_ACCUMULATION
+    sft_config = SFTConfig(
+        output_dir=output_dir,
+        num_train_epochs=NUM_EPOCHS,
+        per_device_train_batch_size=BATCH_SIZE,
+        gradient_accumulation_steps=GRADIENT_ACCUMULATION,
+        learning_rate=LEARNING_RATE,
+        fp16=True,
+        logging_steps=25,
+        save_strategy="epoch",
+        save_total_limit=2,
+        seed=RANDOM_SEED,
+        max_length=MAX_SEQ_LENGTH,
+        report_to="none",
+    )
+
+    # 5. Train, timed
+    trainer = SFTTrainer(
+        model=model,
+        args=sft_config,
+        train_dataset=dataset,
+        processing_class=tokenizer,
+        formatting_func=formatting_func,
+    )
+    start = time.time()
+    trainer.train()
+    train_time = time.time() - start
+
+    # 6. Adapter only (a few MB) plus the tokenizer: the router loads both from here
+    model.save_pretrained(output_dir)
+    tokenizer.save_pretrained(output_dir)
+    log.info(f"Saved LoRA adapter to {output_dir} (trained in {train_time:.0f}s)")
+    return model, tokenizer, train_time
