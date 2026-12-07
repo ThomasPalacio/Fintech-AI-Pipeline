@@ -381,17 +381,10 @@ def template_retrieval(train_df, sample_df):
     >>> template_retrieval(train, sample)
     (['b1', 'a1'], ['ref b', 'ref a'])
     """
-    # TODO (Part D): the first training reply of the same intent.
-    # 1. first_reply = train_df.groupby("intent")["response"].first()
-    # 2. retrieved = [str(first_reply.get(intent, "")) for intent in sample_df["intent"]]
-    # 3. return retrieved, [str(r) for r in sample_df["response"]]
-    # Take into account that:
-    #   - "First" means in train_df's row order, not a random one: the baseline must
-    #     give the same replies every run.
-    raise NotImplementedError(
-        "Part D: implement template_retrieval() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    # "First" is train_df's row order, not a random pick: same replies every run.
+    first_reply = train_df.groupby("intent")["response"].first()
+    retrieved = [str(first_reply.get(intent, "")) for intent in sample_df["intent"]]
+    return retrieved, [str(r) for r in sample_df["response"]]
 
 
 # Comparison table
