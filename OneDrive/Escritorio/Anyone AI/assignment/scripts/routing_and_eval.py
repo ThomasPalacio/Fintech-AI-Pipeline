@@ -343,23 +343,54 @@ def route(query: str, threshold: float = CONFIDENCE_THRESHOLD) -> dict:
     >>> route("I want to talk to a person")["destination"]
     'customer_human_queue'
     """
-    # TODO (Part E): the three routing rules, in order.
-    # 1. intent, confidence = predict_intent(query)
-    # 2. if confidence < threshold or intent == "human_agent": return the human_handoff dict.
-    # 3. if intent == "apply_for_loan": credit = evaluate_credit(query); return the
-    #    credit_evaluation dict with loan_amount=credit["amount"], risk_score=credit["risk_score"].
-    # 4. agent_reply = generate_agent_reply(intent, query); return the agent_reply dict.
-    # Take into account that:
-    #   - Use the threshold argument, not CONFIDENCE_THRESHOLD: the tests pass their own.
-    #   - "Below" is strict: a confidence of exactly the threshold is routed automatically.
-    #   - Call predict_intent, evaluate_credit and generate_agent_reply through their
-    #     names in this module: the tests replace them to avoid loading the models.
-    #   - Keep the response wrappers exactly as in the table: the evaluation strips the
-    #     agent wrapper to read Qwen's reply.
-    raise NotImplementedError(
-        "Part E: implement route() in scripts/routing_and_eval.py "
-        "(pytest tests/test_routing.py -q)"
-    )
+    intent, confidence = predict_intent(query)
+
+    if confidence < threshold or intent == "human_agent":
+        reason = (
+            "Intent is 'human_agent'."
+            if intent == "human_agent"
+            else f"Low confidence ({confidence:.0%})."
+        )
+        return {
+            "path": "human_handoff",
+            "intent": intent,
+            "confidence": confidence,
+            "destination": "customer_human_queue",
+            "response": (
+                "[Ticket added to Customer Service queue for manual review. "
+                f"Reason: {reason}]"
+            ),
+        }
+
+    if intent == "apply_for_loan":
+        credit = evaluate_credit(query)
+        recommendation = (
+            "APPROVE" if credit["approved"] else "REJECT (Manual Review Required)"
+        )
+        return {
+            "path": "credit_evaluation",
+            "intent": intent,
+            "confidence": confidence,
+            "destination": "financial_queue",
+            "loan_amount": credit["amount"],
+            "risk_score": credit["risk_score"],
+            "response": (
+                f"Applicant score: {credit['risk_score']:.2f}. "
+                f"Automated recommendation: {recommendation}."
+            ),
+        }
+
+    reply = generate_agent_reply(intent, query)
+    return {
+        "path": "agent_reply",
+        "intent": intent,
+        "confidence": confidence,
+        "destination": "automated_it_queue",
+        "response": (
+            f"PRE-RESPONSE GENERATED:\n{reply}\n"
+            "[Pre-response sent to DB for placeholder interpolation]"
+        ),
+    }
 
 
 # Backwards compatibility alias
