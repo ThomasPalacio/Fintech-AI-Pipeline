@@ -131,14 +131,9 @@ def script_change(text):
     >>> script_change("Café, señor, naïve résumé 😊")
     []
     """
-    # TODO (Part D): letters whose Unicode name isn't LATIN.
-    # 1. letters = [ch for ch in _text(text) if unicodedata.category(ch).startswith("L")]
-    # 2. return sorted({ch for ch in letters if not unicodedata.name(ch, "").startswith("LATIN")})
-    # Take into account that:
-    #   - A check like ch.isascii() would flag every accented letter.
-    raise NotImplementedError(
-        "Part D: implement script_change() in scripts/failure_checks.py "
-        "(pytest tests/test_failure_checks.py -q)"
+    letters = [ch for ch in _text(text) if unicodedata.category(ch).startswith("L")]
+    return sorted(
+        {ch for ch in letters if not unicodedata.name(ch, "").startswith("LATIN")}
     )
 
 
