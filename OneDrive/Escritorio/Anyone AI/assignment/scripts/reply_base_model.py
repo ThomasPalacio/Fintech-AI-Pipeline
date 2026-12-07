@@ -203,20 +203,21 @@ def intent_similarity(generated, intents, reference_df):
     >>> intent_similarity(["anything"], ["cancel_loan"], refs)
     array([0.])
     """
-    # TODO (Part D): TF-IDF cosine to the closest reference of the same intent.
-    # 1. vectorizer.fit_transform(reference_df["response"].astype(str)) for the references,
-    #    vectorizer.transform([str(g) for g in generated]) for the replies.
-    # 2. ref_intents = reference_df["intent"].to_numpy(); same_intent = refs[ref_intents == intent]
-    #    sk_cosine_similarity(gen[i], same_intent).max(), or 0.0 if same_intent has no rows.
-    # 3. return np.array(sims)
-    # Take into account that:
-    #   - Don't fit the vectorizer on the generated replies.
-    #   - .max() of an empty similarity matrix raises; check same_intent.shape[0] first.
-    #   - generated can hold None or numbers when a model fails; str() them.
-    raise NotImplementedError(
-        "Part D: implement intent_similarity() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    # Fit on the references only: the vocabulary is the dataset's, so a reply can't
+    # raise its score by inventing words.
+    vectorizer = TfidfVectorizer(max_features=10000, stop_words="english")
+    refs = vectorizer.fit_transform(reference_df["response"].astype(str))
+    gen = vectorizer.transform([str(g) for g in generated])
+    ref_intents = reference_df["intent"].to_numpy()
+
+    sims = []
+    for i, intent in enumerate(intents):
+        same_intent = refs[ref_intents == intent]
+        if same_intent.shape[0] == 0:  # .max() of an empty matrix would raise
+            sims.append(0.0)
+        else:
+            sims.append(float(sk_cosine_similarity(gen[i], same_intent).max()))
+    return np.array(sims)
 
 
 # Chat prompt formatting
