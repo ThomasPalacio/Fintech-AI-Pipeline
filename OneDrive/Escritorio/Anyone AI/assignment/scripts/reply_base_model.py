@@ -150,18 +150,18 @@ def placeholder_metrics(generated, references, vocabulary):
     >>> m["placeholder_recall"], m["replies_with_missing"], m["replies_with_invented"]
     (0.5, 1, 0)
     """
-    # TODO (Part D): add up placeholder_fidelity over every reply.
-    # 1. results = [placeholder_fidelity(g, r, vocabulary) for g, r in zip(generated, references)]
-    # 2. n_matched = sum of len(r["matched"]); n_reference = n_matched + sum of len(r["missing"])
-    #    placeholder_recall = float(n_matched / n_reference) if n_reference else 1.0
-    # 3. replies_with_missing = sum(1 for r in results if r["missing"]), same for extra, invented
-    # Take into account that:
-    #   - Return exactly the four keys of the docstring: evaluate_model_replies and
-    #     print_comparison read them by name.
-    raise NotImplementedError(
-        "Part D: implement placeholder_metrics() in scripts/reply_base_model.py "
-        "(pytest tests/test_reply_generation.py -q)"
-    )
+    results = [
+        placeholder_fidelity(g, r, vocabulary) for g, r in zip(generated, references)
+    ]
+    # Pooled recall: every reference name counts once, whichever reply it belongs to.
+    n_matched = sum(len(r["matched"]) for r in results)
+    n_reference = n_matched + sum(len(r["missing"]) for r in results)
+    return {
+        "placeholder_recall": float(n_matched / n_reference) if n_reference else 1.0,
+        "replies_with_missing": sum(1 for r in results if r["missing"]),
+        "replies_with_extra": sum(1 for r in results if r["extra"]),
+        "replies_with_invented": sum(1 for r in results if r["invented"]),
+    }
 
 
 def intent_similarity(generated, intents, reference_df):
