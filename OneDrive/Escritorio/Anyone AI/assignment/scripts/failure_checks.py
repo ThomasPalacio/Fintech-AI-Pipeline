@@ -257,16 +257,10 @@ class IntentCentroids:
         >>> c.predict(["Open the app to activate it."]).tolist()
         ['activate_card']
         """
-        # TODO (Part D): cosine of each text with each centroid.
-        # 1. X = normalize(self.vectorizer.transform([_text(t) for t in texts]))
-        # 2. return np.asarray(X @ self.centroids.T)
-        # Take into account that:
-        #   - transform, never fit_transform: refitting would change the vocabulary and
-        #     the columns would no longer line up with the centroids.
-        raise NotImplementedError(
-            "Part D: implement IntentCentroids.similarities() in scripts/failure_checks.py "
-            "(pytest tests/test_failure_checks.py -q)"
-        )
+        # transform, never fit_transform: refitting would change the vocabulary and the
+        # columns would no longer line up with the centroids.
+        X = normalize(self.vectorizer.transform([_text(t) for t in texts]))
+        return np.asarray(X @ self.centroids.T)
 
     def predict(self, texts):
         """Intent whose centroid is most similar to each text."""
