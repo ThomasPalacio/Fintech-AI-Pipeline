@@ -1,0 +1,73 @@
+{
+  "started_at": "2026-12-11T17:26:09.398819+00:00",
+  "device": "cpu",
+  "torch_version": "2.15.0+cpu",
+  "threads": 8,
+  "queries": "C:\\Users\\palac\\OneDrive\\Escritorio\\Anyone AI\\assignment\\evaluation\\queries.json",
+  "max_new_tokens": 512,
+  "submission": "C:\\Users\\palac\\OneDrive\\Escritorio\\Anyone AI\\assignment",
+  "decoding": "greedy",
+  "model_directory": "C:\\Users\\palac\\OneDrive\\Escritorio\\Anyone AI\\assignment\\output\\models",
+  "model_files": {
+    ".gitkeep": {
+      "size": 0,
+      "mtime_ns": 1797001548395020100
+    },
+    "credit_mlp.json": {
+      "size": 519,
+      "mtime_ns": 1797001548417105300
+    },
+    "credit_mlp.pt": {
+      "size": 46649,
+      "mtime_ns": 1797001548405753200
+    },
+    "credit_mlp_scaler.joblib": {
+      "size": 1055,
+      "mtime_ns": 1797001548425944200
+    },
+    "distilbert_triage\\config.json": {
+      "size": 2208,
+      "mtime_ns": 1797001468041394700
+    },
+    "distilbert_triage\\model.safetensors": {
+      "size": 267906392,
+      "mtime_ns": 1797001470502861000
+    },
+    "distilbert_triage\\tokenizer.json": {
+      "size": 711661,
+      "mtime_ns": 1797001468030394200
+    },
+    "distilbert_triage\\tokenizer_config.json": {
+      "size": 351,
+      "mtime_ns": 1797001468053391900
+    },
+    "distilbert_triage\\training_args.bin": {
+      "size": 5329,
+      "mtime_ns": 1797001468064393900
+    },
+    "qwen_lora\\adapter_config.json": {
+      "size": 1129,
+      "mtime_ns": 1797001467675174200
+    },
+    "qwen_lora\\adapter_model.safetensors": {
+      "size": 4338000,
+      "mtime_ns": 1797001467584884800
+    },
+    "qwen_lora\\chat_template.jinja": {
+      "size": 2507,
+      "mtime_ns": 1797001467510904500
+    },
+    "qwen_lora\\README.md": {
+      "size": 1565,
+      "mtime_ns": 1797001467529373200
+    },
+    "qwen_lora\\tokenizer.json": {
+      "size": 11421892,
+      "mtime_ns": 1797001467662886400
+    },
+    "qwen_lora\\tokenizer_config.json": {
+      "size": 694,
+      "mtime_ns": 1797001467498869000
+    }
+  }
+}
