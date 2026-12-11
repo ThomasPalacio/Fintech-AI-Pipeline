@@ -33,7 +33,7 @@ from utils import MODELS_DIR, RANDOM_SEED, setup_logging
 
 # Config
 MODEL_NAME = "distilbert-base-uncased"
-NUM_EPOCHS = 3
+NUM_EPOCHS = 4
 BATCH_SIZE = 16
 LEARNING_RATE = 2e-5
 MAX_SEQ_LENGTH = 128
@@ -196,6 +196,11 @@ def train_distilbert(train_dataset, val_dataset, num_labels, label_encoder):
         per_device_train_batch_size=BATCH_SIZE,
         per_device_eval_batch_size=BATCH_SIZE * 4,
         learning_rate=LEARNING_RATE,
+        # Regularization against the templated training wording: the model scored 99.8%
+        # on test.csv yet missed new phrasings with high confidence (e.g. 0.95).
+        label_smoothing_factor=0.1,
+        weight_decay=0.01,
+        warmup_ratio=0.1,
         eval_strategy="epoch",
         save_strategy="epoch",  # must match eval_strategy for load_best_model_at_end
         load_best_model_at_end=True,
